@@ -1,0 +1,3 @@
+agenda.local.js
+*.tmp
+__pycache__/

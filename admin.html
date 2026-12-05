@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Planning</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0D0A14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="planning.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand__name">Admin planning</span>
+    <span class="srv" id="srv">Hors ligne</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="adminbar">
+    <button class="btn btn--accent" id="new">+ Nouveau</button>
+    <button class="btn" id="undo" title="Ctrl + Z" disabled>Annuler</button>
+    <button class="btn" id="settings">Réglages</button>
+    <a class="btn" href="index.html" target="_blank" rel="noopener">Page publique</a>
+    <button class="btn" id="save" title="Ctrl + S">Enregistrer</button>
+    <button class="btn btn--accent" id="publish">Publier en ligne</button>
+  </div>
+</header>
+<div class="topbar" style="padding-top:10px;padding-bottom:10px">
+  <div class="status" id="status"><i class="status__dot"></i><b>…</b></div>
+  <div class="spacer"></div>
+  <nav class="nav" aria-label="Navigation du calendrier">
+    <button class="btn" id="today">Aujourd'hui</button>
+    <button class="btn btn--icon" id="prev" aria-label="Précédent">‹</button>
+    <button class="btn btn--icon" id="next" aria-label="Suivant">›</button>
+    <span class="range" id="range"></span>
+    <div class="seg" role="group" aria-label="Vue">
+      <button data-view="day">Jour</button><button data-view="week">Semaine</button><button data-view="month">Mois</button>
+    </div>
+  </nav>
+</div>
+
+<main class="cal" id="cal"></main>
+
+<!-- Fiche événement -->
+<dialog id="editor"><form class="sheet form" id="form" method="dialog" autocomplete="off">
+  <button type="button" class="btn btn--icon sheet__close" data-close aria-label="Fermer">✕</button>
+  <h2 id="form-title">Événement</h2>
+  <label class="field">Titre<input name="title" placeholder="Ex. Revue du montage" maxlength="120"></label>
+  <div class="row3">
+    <label class="field">Date<input type="date" name="date" required></label>
+    <label class="field timed">Début<input type="time" name="start" step="300"></label>
+    <label class="field timed">Fin<input type="time" name="end" step="300"></label>
+  </div>
+  <div class="row2">
+    <label class="check"><input type="checkbox" name="allDay"> Journée entière</label>
+    <label class="check"><input type="checkbox" name="multi"> Finit un autre jour</label>
+  </div>
+  <label class="field" id="f-enddate">Jusqu'au<input type="date" name="endDate"></label>
+  <label class="field">Lieu<input name="place" placeholder="Ex. H-026, maison, studio…" maxlength="120"></label>
+  <label class="field">Petite explication<textarea name="note" rows="3" placeholder="Ce que je fais, à quoi m'attendre…" maxlength="1000"></textarea></label>
+  <div class="field">Couleur
+    <div class="colors" id="swatches"></div>
+    <div class="colors">
+      <input type="color" name="colorPick" aria-label="Choisir une couleur">
+      <input type="text" name="color" maxlength="7" pattern="#[0-9A-Fa-f]{6}" aria-label="Couleur HEX">
+      <span class="form__hint">n'importe quelle couleur HEX</span>
+    </div>
+  </div>
+  <div class="row2">
+    <label class="check"><input type="checkbox" name="weekly"> Chaque semaine</label>
+    <label class="field" id="f-until">jusqu'au<input type="date" name="until"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="private"> Privé <span class="form__hint">— le public voit seulement « Occupé »</span></label>
+  <div class="form__actions">
+    <button class="btn btn--accent" value="ok">Valider</button>
+    <button type="button" class="btn" id="dup">Dupliquer</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn--danger" id="del-one">Supprimer ce jour</button>
+    <button type="button" class="btn btn--danger" id="del">Supprimer</button>
+  </div>
+</form></dialog>
+
+<!-- Réglages -->
+<dialog id="settings-dlg"><form class="sheet form" id="settings-form" method="dialog">
+  <button type="button" class="btn btn--icon sheet__close" data-close aria-label="Fermer">✕</button>
+  <h2>Réglages</h2>
+  <label class="field">Titre de la page<input name="title" maxlength="60"></label>
+  <label class="field">Sous-titre<input name="subtitle" maxlength="120"></label>
+  <label class="field">Heure affichée en haut à l'ouverture<input type="number" name="scrollTo" min="0" max="20"></label>
+  <div class="field">Couleurs de la DA (fond · blocs · accent)
+    <div class="colors">
+      <input type="color" name="c60" aria-label="Fond"><input type="color" name="c30" aria-label="Blocs"><input type="color" name="c10" aria-label="Accent">
+      <button type="button" class="btn" id="theme-reset">Couleurs du portfolio</button>
+    </div>
+  </div>
+  <div class="form__actions"><button class="btn btn--accent" value="ok">Valider</button></div>
+</form></dialog>
+
+<script src="planning.js"></script>
+<script src="agenda.js"></script>
+<script>window.AGENDA_LOCAL = null;</script>
+<script src="agenda.local.js" onerror="void 0"></script>
+<script>
+const P = Planning, $ = s => document.querySelector(s);
+const KEY = 'planning-admin-v1', COLOR_KEY = 'planning-last-color';
+const THEME = { c60: '#0D0A14', c30: '#1B1824', c10: '#B8A6E6' };
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ── Chargement : version complète du disque (agenda.local.js), sinon version publique,
+   sinon brouillon non enregistré de ce navigateur ── */
+const DISK = clone(window.AGENDA_LOCAL || window.AGENDA || { settings: {}, events: [] });
+DISK.settings ||= {}; DISK.events ||= [];
+let data = DISK, dirty = false;
+try {
+  const d = JSON.parse(localStorage.getItem(KEY));
+  if (d && d.dirty && d.base === (DISK.savedAt || 0)) { data = d.data; dirty = true; }
+} catch (e) {}
+let LOCAL = false;
+const history = [];
+const state = { view: innerWidth < 720 ? 'day' : 'week', anchor: P.day0(new Date()) };
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify({ data, dirty, base: DISK.savedAt || 0 })); } catch (e) {}
+  $('#save').textContent = dirty ? 'Enregistrer •' : 'Enregistrer';
+}
+/* toute modification passe par ici : annulable avec Ctrl+Z */
+function commit(fn) {
+  history.push(JSON.stringify(data)); if (history.length > 60) history.shift();
+  fn(); dirty = true; persist(); draw();
+  $('#undo').disabled = false;
+}
+function undo() {
+  if (!history.length) return;
+  data = JSON.parse(history.pop()); dirty = true; persist(); draw();
+  $('#undo').disabled = !history.length; P.toast('Annulé');
+}
+
+function draw() {
+  P.applyTheme(data.settings);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
+  $('#range').textContent = P.rangeLabel(state.view, state.anchor);
+  P.render($('#cal'), { data, view: state.view, anchor: state.anchor, admin: true });
+  const st = P.status(data.events);
+  $('#status').classList.toggle('is-busy', st.busy);
+  $('#status').innerHTML = `<i class="status__dot"></i><b>${st.title}</b><span>${P.esc(st.sub)} — ce que voient les autres</span>`;
+}
+
+/* ── Navigation ── */
+$('#today').onclick = () => { state.anchor = P.day0(new Date()); draw(); };
+$('#prev').onclick = () => { state.anchor = P.step(state.view, state.anchor, -1); draw(); };
+$('#next').onclick = () => { state.anchor = P.step(state.view, state.anchor, 1); draw(); };
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { state.view = b.dataset.view; draw(); });
+
+/* ── Glisser : créer, déplacer, allonger (pas de 15 min) ── */
+const SNAP = 15;
+let drag = null;
+const hh = () => $('#cal .col').offsetHeight / 24;
+const minAt = (col, y) => Math.max(0, Math.min(1440, (y - col.getBoundingClientRect().top) / hh() * 60));
+const snap = m => Math.round(m / SNAP) * SNAP;
+const colAt = x => [...document.querySelectorAll('#cal .col')].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x < r.right; });
+
+$('#cal').addEventListener('pointerdown', e => {
+  if (e.button !== 0 || state.view === 'month') return;
+  if (e.pointerType === 'mouse' && e.target.closest('.col')) e.preventDefault();   // pas de sélection de texte ni de défilement pendant le glisser
+  const evEl = e.target.closest('.ev[data-drag]'), col = e.target.closest('.col');
+  if (evEl) {
+    const ev = data.events.find(x => x.id === evEl.dataset.id); if (!ev) return;
+    drag = { mode: e.target.dataset.resize ? 'resize' : 'move', el: evEl, ev, occ: evEl.dataset.occ, x: e.clientX, y: e.clientY,
+      s: P.toMin(ev.start), e0: P.toMin(ev.end) || 1440, col: evEl.parentElement, moved: false };
+    evEl.setPointerCapture(e.pointerId);
+  } else if (col && !e.target.closest('.ev')) {
+    const m = Math.floor(minAt(col, e.clientY) / SNAP) * SNAP;
+    drag = { mode: 'create', col, a: m, b: m + 60, x: e.clientX, y: e.clientY, moved: false, touch: e.pointerType === 'touch' };
+  }
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+  if (drag.touch) { drag = null; return; }            // sur mobile, glisser = faire défiler
+  drag.moved = true;
+  const px = hh() / 60;
+  if (drag.mode === 'create') {
+    const m = snap(minAt(drag.col, e.clientY));
+    drag.b = m; const lo = Math.min(drag.a, m), hi = Math.max(drag.a + SNAP, m);
+    let g = drag.col.querySelector('.ghost');
+    if (!g) { g = document.createElement('div'); g.className = 'ghost'; drag.col.appendChild(g); }
+    g.style.top = lo * px + 'px'; g.style.height = (hi - lo) * px + 'px';
+    g.textContent = `${P.fmt(P.fromMin(lo))} – ${P.fmt(P.fromMin(hi))}`;
+    drag.lo = lo; drag.hi = hi;
+  } else {
+    const d = snap((e.clientY - drag.y) / px);
+    drag.el.classList.add('is-dragging');
+    if (drag.mode === 'resize') {
+      drag.ne = Math.max(drag.s + SNAP, Math.min(1440, drag.e0 + d));
+      drag.el.style.height = (drag.ne - drag.s) * px - 2 + 'px';
+      drag.el.querySelector('.ev__time').textContent = `${P.fmt(drag.ev.start)} – ${P.fmt(P.fromMin(drag.ne))}`;
+    } else {
+      const dur = drag.e0 - drag.s;
+      drag.ns = Math.max(0, Math.min(1440 - dur, drag.s + d));
+      const tc = colAt(e.clientX) || drag.col; drag.tcol = tc;
+      const dx = tc.getBoundingClientRect().left - drag.col.getBoundingClientRect().left;
+      drag.el.style.transform = `translate(${dx}px, ${(drag.ns - drag.s) * px}px)`;
+      drag.el.querySelector('.ev__time').textContent = `${P.fmt(P.fromMin(drag.ns))} – ${P.fmt(P.fromMin(drag.ns + dur))}`;
+    }
+  }
+});
+/* le clic qui suit un relâchement ne doit pas tomber dans la fiche qui vient de s'ouvrir */
+let swallowUntil = 0;
+document.addEventListener('click', e => { if (Date.now() < swallowUntil) { swallowUntil = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener('pointerup', () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.mode === 'create' || !d.moved) swallowUntil = Date.now() + 600;
+  if (d.mode === 'create') {
+    if (d.moved) newEvent(d.col.dataset.date, d.lo, d.hi);
+    else newEvent(d.col.dataset.date, d.a, Math.min(1440, d.a + 60));
+    return;
+  }
+  if (!d.moved) { openEditor(d.ev, d.occ); return; }
+  commit(() => {
+    if (d.mode === 'resize') d.ev.end = P.fromMin(d.ne);
+    else {
+      const dur = d.e0 - d.s;
+      const shift = Math.round((P.parse(d.tcol.dataset.date) - P.parse(d.occ)) / 864e5);
+      d.ev.date = P.ymd(P.addDays(P.parse(d.ev.date), shift));
+      if (d.ev.endDate) d.ev.endDate = P.ymd(P.addDays(P.parse(d.ev.endDate), shift));
+      d.ev.start = P.fromMin(d.ns); d.ev.end = P.fromMin(d.ns + dur);
+    }
+  });
+});
+addEventListener('pointercancel', () => { drag = null; });
+
+/* clic sur une puce (mois / journée entière) ou un jour */
+$('#cal').addEventListener('click', e => {
+  const chip = e.target.closest('.chip[data-id]');
+  if (chip) { const ev = data.events.find(x => x.id === chip.dataset.id); if (ev) openEditor(ev, chip.dataset.occ); return; }
+  const multi = e.target.closest('.ev:not([data-drag])');   // événement sur plusieurs jours : pas de glisser, juste la fiche
+  if (multi) { const ev = data.events.find(x => x.id === multi.dataset.id); if (ev) openEditor(ev, multi.dataset.occ); return; }
+  const g = e.target.closest('[data-goto]');
+  if (g && state.view !== 'day' && !e.target.closest('.ev')) { state.anchor = P.parse(g.dataset.goto); state.view = 'day'; draw(); }
+});
+$('#cal').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.ev')) { const ev = data.events.find(x => x.id === e.target.dataset.id); if (ev) openEditor(ev, e.target.dataset.occ); }
+});
+
+/* ── Fiche événement ── */
+const F = $('#form').elements;
+let editing = null;  // { ev, occ, isNew }
+const lastColor = () => { try { return localStorage.getItem(COLOR_KEY) || P.PRESETS[4][0]; } catch (e) { return P.PRESETS[4][0]; } };
+
+function newEvent(date, a, b) {
+  const ev = { id: P.uid(), title: '', date, start: P.fromMin(a), end: P.fromMin(Math.min(b, 1439)), allDay: false, place: '', note: '', color: lastColor(), private: false, repeat: null };
+  if (b >= 1440) ev.end = '23:59';
+  openEditor(ev, date, true);
+}
+function swatches(current) {
+  const used = [...new Set(data.events.map(e => (e.color || '').toUpperCase()).filter(Boolean))];
+  const list = [...P.PRESETS.map(([c, n]) => [c.toUpperCase(), n]), ...used.filter(c => !P.PRESETS.some(([p]) => p.toUpperCase() === c)).map(c => [c, 'Déjà utilisée'])];
+  $('#swatches').innerHTML = list.map(([c, n]) => `<button type="button" class="swatch" style="--sw:${c}" data-sw="${c}" title="${n} ${c}" aria-label="${n} ${c}" aria-pressed="${c === (current || '').toUpperCase()}"></button>`).join('');
+}
+function setColor(c) {
+  c = c.toUpperCase(); F.color.value = c;
+  if (/^#[0-9A-F]{6}$/.test(c)) F.colorPick.value = c;
+  document.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-pressed', s.dataset.sw === c));
+}
+function syncForm() {
+  const all = F.allDay.checked;
+  document.querySelectorAll('.timed').forEach(x => x.classList.toggle('hidden', all));
+  $('#f-enddate').classList.toggle('hidden', !F.multi.checked);
+  $('#f-until').classList.toggle('hidden', !F.weekly.checked);
+}
+function openEditor(ev, occ, isNew = false) {
+  editing = { ev, occ, isNew };
+  $('#form-title').textContent = isNew ? 'Nouvel événement' : 'Modifier';
+  F.title.value = ev.title || ''; F.date.value = ev.date;
+  F.start.value = ev.start || '09:00'; F.end.value = ev.end || '10:00';
+  F.allDay.checked = !!ev.allDay; F.multi.checked = !!ev.endDate && ev.endDate !== ev.date;
+  F.endDate.value = ev.endDate || ev.date;
+  F.place.value = ev.place || ''; F.note.value = ev.note || '';
+  F.weekly.checked = !!ev.repeat; F.until.value = ev.repeat?.until || P.ymd(P.addDays(P.parse(ev.date), 28));
+  F.private.checked = !!ev.private;
+  swatches(ev.color); setColor(ev.color || lastColor());
+  $('#dup').classList.toggle('hidden', isNew); $('#del').classList.toggle('hidden', isNew);
+  $('#del').textContent = ev.repeat ? 'Supprimer la série' : 'Supprimer';
+  $('#del-one').classList.toggle('hidden', isNew || !ev.repeat);
+  syncForm();
+  $('#editor').showModal();
+  if (isNew) F.title.focus();
+}
+['allDay', 'multi', 'weekly'].forEach(n => F[n].addEventListener('change', syncForm));
+$('#swatches').addEventListener('click', e => { const s = e.target.closest('[data-sw]'); if (s) setColor(s.dataset.sw); });
+F.colorPick.addEventListener('input', () => setColor(F.colorPick.value));
+F.color.addEventListener('input', () => { let v = F.color.value.trim(); if (!v.startsWith('#')) v = '#' + v; if (/^#[0-9a-f]{6}$/i.test(v)) setColor(v); });
+
+$('#form').addEventListener('submit', e => {
+  e.preventDefault();
+  const { ev, isNew } = editing;
+  const color = /^#[0-9A-F]{6}$/i.test(F.color.value) ? F.color.value.toUpperCase() : (ev.color || lastColor());
+  const next = {
+    ...ev,
+    title: F.title.value.trim(), date: F.date.value,
+    start: F.start.value || '09:00', end: F.end.value || '10:00', allDay: F.allDay.checked,
+    endDate: F.multi.checked && F.endDate.value > F.date.value ? F.endDate.value : undefined,
+    place: F.place.value.trim(), note: F.note.value.trim(), color, private: F.private.checked,
+    repeat: F.weekly.checked && F.until.value > F.date.value ? { until: F.until.value, skip: ev.repeat?.skip || [] } : null
+  };
+  if (!next.date) return;
+  try { localStorage.setItem(COLOR_KEY, color); } catch (err) {}
+  commit(() => {
+    if (isNew) data.events.push(next);
+    else Object.assign(data.events.find(x => x.id === ev.id), next);
+    if (!next.endDate) delete (isNew ? next : data.events.find(x => x.id === ev.id)).endDate;
+  });
+  $('#editor').close();
+  if (!next.allDay && !next.endDate && P.toMin(next.end) <= P.toMin(next.start)) P.toast('La fin est avant le début : il finit le lendemain');
+});
+$('#dup').onclick = () => {
+  const copy = { ...clone(editing.ev), id: P.uid(), date: editing.occ };
+  if (editing.ev.endDate) copy.endDate = P.ymd(P.addDays(P.parse(editing.occ), Math.round((P.parse(editing.ev.endDate) - P.parse(editing.ev.date)) / 864e5)));
+  copy.repeat = null;
+  commit(() => data.events.push(copy));
+  $('#editor').close(); P.toast('Dupliqué — glisse la copie où tu veux');
+};
+$('#del').onclick = () => {
+  commit(() => { data.events = data.events.filter(x => x.id !== editing.ev.id); });
+  $('#editor').close(); P.toast('Supprimé (Ctrl + Z pour annuler)');
+};
+$('#del-one').onclick = () => {
+  const id = editing.ev.id, occ = editing.occ;
+  commit(() => {
+    const ev = data.events.find(x => x.id === id);
+    if (occ === ev.date) {  // premier jour de la série : la série commence la semaine d'après
+      ev.date = P.ymd(P.addDays(P.parse(ev.date), 7));
+      if (ev.endDate) ev.endDate = P.ymd(P.addDays(P.parse(ev.endDate), 7));
+      if (ev.date > ev.repeat.until) data.events = data.events.filter(x => x.id !== id);
+    } else (ev.repeat.skip ||= []).push(occ);
+  });
+  $('#editor').close(); P.toast('Ce jour est supprimé, le reste de la série reste');
+};
+$('#new').onclick = () => {
+  const now = new Date(), d = state.view === 'month' ? P.ymd(now) : P.ymd(state.anchor);
+  const m = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30;
+  newEvent(d, Math.min(m, 1380), Math.min(m + 60, 1440));
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.tagName === 'DIALOG') e.target.closest('dialog').close(); });
+
+/* ── Réglages ── */
+const S = $('#settings-form').elements;
+$('#settings').onclick = () => {
+  const st = data.settings, c = { ...THEME, ...(st.colors || {}) };
+  S.title.value = st.title || ''; S.subtitle.value = st.subtitle || ''; S.scrollTo.value = st.scrollTo ?? 7;
+  S.c60.value = c.c60; S.c30.value = c.c30; S.c10.value = c.c10;
+  $('#settings-dlg').showModal();
+};
+$('#theme-reset').onclick = () => { S.c60.value = THEME.c60; S.c30.value = THEME.c30; S.c10.value = THEME.c10; };
+$('#settings-form').addEventListener('submit', e => {
+  e.preventDefault();
+  commit(() => {
+    data.settings = { ...data.settings, title: S.title.value.trim(), subtitle: S.subtitle.value.trim(),
+      scrollTo: Math.max(0, Math.min(20, +S.scrollTo.value || 0)), colors: { c60: S.c60.value, c30: S.c30.value, c10: S.c10.value } };
+  });
+  $('#settings-dlg').close();
+});
+
+/* ── Enregistrer / publier (serveur local : Ouvrir-admin.bat) ── */
+function payload() {
+  data.savedAt = Date.now();
+  return JSON.stringify({ full: data, public: P.publicData(data) });
+}
+async function post(url) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload() });
+  const j = await r.json().catch(() => ({ error: 'réponse illisible' }));
+  if (!r.ok) throw j.error || r.statusText;
+  DISK.savedAt = data.savedAt; dirty = false; persist();
+  return j;
+}
+function download() {
+  const pub = P.publicData({ ...data, savedAt: Date.now() });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([`/* Planning — exporté le ${new Date().toLocaleString('fr-FR')} */\nwindow.AGENDA = ${JSON.stringify(pub, null, 1)};\n`], { type: 'text/javascript' }));
+  a.download = 'agenda.js'; a.click();
+}
+$('#save').onclick = async () => {
+  if (!LOCAL) { download(); P.toast('Serveur local absent : agenda.js téléchargé. Ouvre l\'admin avec Ouvrir-admin.bat pour enregistrer directement.', 5000); return; }
+  try { await post('/api/save'); P.toast('Enregistré dans le dossier'); } catch (err) { P.toast('Échec : ' + err, 5000); }
+};
+$('#publish').onclick = async () => {
+  if (!LOCAL) { P.toast('Pour publier, ouvre l\'admin avec Ouvrir-admin.bat', 4000); return; }
+  const b = $('#publish'); b.disabled = true; b.textContent = 'Envoi sur GitHub…';
+  try {
+    const j = await post('/api/publish');
+    b.textContent = 'Publié ✓';
+    P.toast(j.site ? `En ligne sur ${j.site.replace(/^https:\/\//, '')} dans 1 à 2 min` : 'Publié', 5000);
+  } catch (err) { b.textContent = 'Publier en ligne'; P.toast('Échec de la publication : ' + err, 6000); }
+  b.disabled = false; setTimeout(() => { b.textContent = 'Publier en ligne'; }, 5000);
+};
+
+/* ── Raccourcis ── */
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.target.matches('input,textarea')) { e.preventDefault(); undo(); }
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); $('#save').click(); }
+  if (document.querySelector('dialog[open]') || e.target.matches('input,textarea,select')) return;
+  if (k === 'n') { e.preventDefault(); $('#new').click(); }
+  if (e.key === 'ArrowLeft') $('#prev').click();
+  if (e.key === 'ArrowRight') $('#next').click();
+  if (k === 't') $('#today').click();
+});
+$('#undo').onclick = undo;
+addEventListener('beforeunload', e => { if (dirty && LOCAL) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(draw, 150); });
+setInterval(() => P.tickNow($('#cal')), 30e3);
+
+fetch('/api/ping', { cache: 'no-store' }).then(r => r.json()).then(j => {
+  LOCAL = !!j.ok;
+  $('#srv').classList.add('is-on');
+  $('#srv').textContent = j.git ? `Connecté · publie sur ${j.git.repo}` : 'Connecté · dossier non relié à GitHub';
+  if (!j.git) $('#publish').disabled = true;
+}).catch(() => { $('#srv').textContent = 'Hors ligne · ouvre avec Ouvrir-admin.bat pour enregistrer'; });
+
+persist(); draw();
+if (dirty) P.toast('Modifications non enregistrées récupérées');
+</script>
+</body>
+</html>
