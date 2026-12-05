@@ -233,7 +233,16 @@
 
     const sc = root.querySelector('.cal__scroll');
     const hh = sc.querySelector('.cal__body').offsetHeight / 24;
-    sc.scrollTop = prevScroll ?? Math.max(0, hh * (data.settings?.scrollTo ?? 7) - 10);
+    // nouvelle période affichée : on recadre sur ce qui compte ; sinon (rechargement, modif) on garde la position
+    const key = view + P.ymd(first);
+    if (prevScroll === null || root.dataset.key !== key) {
+      let target = (data.settings?.scrollTo ?? 7) * 60;
+      const timed = occ.filter(o => !o.ev.allDay);
+      if (days.some(d => P.ymd(d) === todayStr)) target = Math.max(0, now.getHours() * 60 + now.getMinutes() - 60);
+      else if (timed.length) target = Math.min(target, ...timed.map(o => o.start < first ? 0 : o.start.getHours() * 60 + o.start.getMinutes()));
+      sc.scrollTop = Math.max(0, hh * target / 60 - 10);
+    } else sc.scrollTop = prevScroll;
+    root.dataset.key = key;
     root.style.setProperty('--sbw', (sc.offsetWidth - sc.clientWidth) + 'px');
   };
 
