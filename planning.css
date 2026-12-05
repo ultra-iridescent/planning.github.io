@@ -169,4 +169,17 @@ dialog[open]{animation:pop .25s var(--ease)}
   .row3{grid-template-columns:1fr 1fr}
   .row3 .field:first-child{grid-column:1/-1}
 }
+/* ── Importance (1 à 3 étoiles) ── */
+.stars{font-size:11px;letter-spacing:1px;line-height:1;white-space:nowrap;flex-shrink:0}
+.stars i{font-style:normal;opacity:.3}
+.ev .stars{position:absolute;top:5px;right:6px}
+.ev:has(.stars) .ev__title{padding-right:36px}
+.ev.is-short .stars{position:static;order:3;margin-left:auto}
+.ev.is-short:has(.stars) .ev__title{padding-right:0}
+.chip .stars{margin-left:6px;font-size:10px}
+.starpick{display:flex;gap:6px;flex-wrap:wrap}
+.starpick button{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--c60);font-size:13px;font-weight:600;color:var(--muted)}
+.starpick button[aria-pressed="true"]{background:var(--c10);color:var(--on-accent);border-color:transparent}
+.status.is-dnd{border-color:color-mix(in srgb,var(--off) 55%,var(--line))}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation:none!important}}

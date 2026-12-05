@@ -73,6 +73,14 @@
     <label class="check"><input type="checkbox" name="weekly"> Chaque semaine</label>
     <label class="field" id="f-until">jusqu'au<input type="date" name="until"></label>
   </div>
+  <div class="field">Importance <span class="form__hint">— plus il y a d'étoiles, moins il faut me déranger</span>
+    <div class="starpick" id="starpick">
+      <button type="button" data-stars="0">Aucune</button>
+      <button type="button" data-stars="1">★ Dérangeable</button>
+      <button type="button" data-stars="2">★★ Si important</button>
+      <button type="button" data-stars="3">★★★ Ne pas déranger</button>
+    </div>
+  </div>
   <label class="check"><input type="checkbox" name="private"> Privé <span class="form__hint">— le public voit seulement « Occupé »</span></label>
   <div class="form__actions">
     <button class="btn btn--accent" value="ok">Valider</button>
@@ -145,6 +153,7 @@ function draw() {
   P.render($('#cal'), { data, view: state.view, anchor: state.anchor, admin: true });
   const st = P.status(data.events);
   $('#status').classList.toggle('is-busy', st.busy);
+  $('#status').classList.toggle('is-dnd', st.level === 3);
   $('#status').innerHTML = `<i class="status__dot"></i><b>${st.title}</b><span>${P.esc(st.sub)} — ce que voient les autres</span>`;
 }
 
@@ -282,6 +291,7 @@ function openEditor(ev, occ, isNew = false) {
   F.place.value = ev.place || ''; F.note.value = ev.note || '';
   F.weekly.checked = !!ev.repeat; F.until.value = ev.repeat?.until || P.ymd(P.addDays(P.parse(ev.date), 28));
   F.private.checked = !!ev.private;
+  setStars(ev.stars || 0);
   swatches(ev.color); setColor(ev.color || lastColor());
   $('#dup').classList.toggle('hidden', isNew); $('#del').classList.toggle('hidden', isNew);
   $('#del').textContent = ev.repeat ? 'Supprimer la série' : 'Supprimer';
@@ -290,6 +300,9 @@ function openEditor(ev, occ, isNew = false) {
   $('#editor').showModal();
   if (isNew) F.title.focus();
 }
+let curStars = 0;
+function setStars(n) { curStars = n; document.querySelectorAll('#starpick [data-stars]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.stars === n)); }
+$('#starpick').addEventListener('click', e => { const b = e.target.closest('[data-stars]'); if (b) setStars(+b.dataset.stars); });
 ['allDay', 'multi', 'weekly'].forEach(n => F[n].addEventListener('change', syncForm));
 $('#swatches').addEventListener('click', e => { const s = e.target.closest('[data-sw]'); if (s) setColor(s.dataset.sw); });
 F.colorPick.addEventListener('input', () => setColor(F.colorPick.value));
@@ -304,7 +317,7 @@ $('#form').addEventListener('submit', e => {
     title: F.title.value.trim(), date: F.date.value,
     start: F.start.value || '09:00', end: F.end.value || '10:00', allDay: F.allDay.checked,
     endDate: F.multi.checked && F.endDate.value > F.date.value ? F.endDate.value : undefined,
-    place: F.place.value.trim(), note: F.note.value.trim(), color, private: F.private.checked,
+    place: F.place.value.trim(), note: F.note.value.trim(), color, private: F.private.checked, stars: curStars || undefined,
     repeat: F.weekly.checked && F.until.value > F.date.value ? { until: F.until.value, skip: ev.repeat?.skip || [] } : null
   };
   if (!next.date) return;

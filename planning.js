@@ -84,11 +84,15 @@
     settings: data.settings,
     savedAt: data.savedAt,
     events: data.events.map(ev => ev.private
-      ? { id: ev.id, date: ev.date, endDate: ev.endDate, start: ev.start, end: ev.end, allDay: !!ev.allDay, repeat: ev.repeat || null, private: true }
+      ? { id: ev.id, date: ev.date, endDate: ev.endDate, start: ev.start, end: ev.end, allDay: !!ev.allDay, repeat: ev.repeat || null, private: true, stars: ev.stars }
       : ev)
   });
 
   P.label = ev => ev.title || (ev.private ? 'Occupé' : 'Sans titre');
+
+  /* ── Importance : 1 à 3 étoiles (plus il y en a, moins il faut me déranger) ── */
+  P.STARS = { 1: 'Tu peux me déranger', 2: 'Seulement si c\'est important', 3: 'Ne pas déranger' };
+  P.starsHtml = n => n ? `<span class="stars" aria-label="Importance ${n} sur 3" title="${P.STARS[n]}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>` : '';
 
   /* ── Disponibilité maintenant ── */
   P.status = (events, now = new Date()) => {
@@ -102,7 +106,9 @@
       const sameDay = P.ymd(end) === P.ymd(now);
       const until = sameDay ? P.fmt(P.fromMin(end.getHours() * 60 + end.getMinutes())) : P.fmtDate(end) + ' ' + P.fmt(P.fromMin(end.getHours() * 60 + end.getMinutes()));
       const what = cur[0].ev.private ? '' : ' · ' + P.label(cur[0].ev);
-      return { busy: true, title: 'Occupé', sub: `jusqu'à ${until}${what}` };
+      const lvl = Math.max(0, ...cur.map(o => o.ev.stars || 0));
+      const dnd = lvl === 3 ? ' · ★★★' : lvl ? ` · ${'★'.repeat(lvl)} ${P.STARS[lvl].toLowerCase()}` : '';
+      return { busy: true, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : 'Occupé', sub: `jusqu'à ${until}${what}${dnd}` };
     }
     const next = occ.find(o => !o.ev.allDay && o.start > now && P.ymd(o.start) === P.ymd(now));
     if (next) return { busy: false, title: 'Dispo', sub: `jusqu'à ${P.fmt(P.fromMin(next.start.getHours() * 60 + next.start.getMinutes()))}` };
@@ -179,7 +185,7 @@
       alldayHtml = '<div class="allday__label">Journée</div>' + days.map(d => {
         const s = P.ymd(d), dEnd = P.addDays(d, 1);
         const items = allday.filter(o => o.start < dEnd && o.end > d);
-        return `<div class="allday__cell">${items.map(o => `<button class="chip${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}">${P.esc(P.label(o.ev))}</button>`).join('')}</div>`;
+        return `<div class="allday__cell">${items.map(o => `<button class="chip${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}">${P.esc(P.label(o.ev))}${P.starsHtml(o.ev.stars)}</button>`).join('')}</div>`;
       }).join('');
     }
 
@@ -210,7 +216,7 @@
         return `<div class="ev${evClasses(ev, admin)}${short ? ' is-short' : ''}${tiny ? ' is-tiny' : ''}${past}" role="button" tabindex="0"
           style="${evStyle(ev)};top:calc(var(--hh) * ${top});height:calc(var(--hh) * ${h} - 2px);left:calc(${left}% + 2px);width:calc(${width}% - 4px)"
           data-id="${ev.id}" data-occ="${o.date}"${drag} aria-label="${P.esc(P.label(ev))}, ${st} – ${en}">
-          <span class="ev__title">${P.esc(P.label(ev))}</span>
+          ${P.starsHtml(ev.stars)}<span class="ev__title">${P.esc(P.label(ev))}</span>
           <span class="ev__time">${st} – ${en}</span>
           ${showPlace ? `<span class="ev__place">${P.esc(ev.place)}</span>` : ''}
           ${drag ? '<span class="ev__resize" data-resize="1"></span>' : ''}
@@ -244,8 +250,8 @@
       html += `<div class="mcell${d.getMonth() !== m0.getMonth() ? ' is-out' : ''}${s === todayStr ? ' is-today' : ''}" data-goto="${s}">
         <span class="mcell__num">${d.getDate()}</span>
         ${show.map(o => o.ev.allDay
-          ? `<button class="chip${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}">${P.esc(P.label(o.ev))}</button>`
-          : `<button class="chip chip--timed${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}"><i></i>${P.fmt(P.fromMin(o.start.getHours() * 60 + o.start.getMinutes()))} ${P.esc(P.label(o.ev))}</button>`).join('')}
+          ? `<button class="chip${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}">${P.esc(P.label(o.ev))}${P.starsHtml(o.ev.stars)}</button>`
+          : `<button class="chip chip--timed${evClasses(o.ev, admin)}" style="${evStyle(o.ev)}" data-id="${o.ev.id}" data-occ="${o.date}"><i></i>${P.fmt(P.fromMin(o.start.getHours() * 60 + o.start.getMinutes()))} ${P.esc(P.label(o.ev))}${P.starsHtml(o.ev.stars)}</button>`).join('')}
         ${items.length > 3 ? `<span class="mcell__more">+ ${items.length - 3} autre${items.length - 3 > 1 ? 's' : ''}</span>` : ''}
       </div>`;
     }
@@ -272,6 +278,7 @@
     return `<div class="detail__bar" style="${pub ? '--ev:var(--muted)' : evStyle(ev)}"></div>
       <h2 class="detail__title">${P.esc(P.label(ev))}</h2>
       <div class="detail__row"><span class="ico">◷</span><span>${when}${ev.repeat ? '<br>Chaque semaine' : ''}</span></div>
+      ${ev.stars ? `<div class="detail__row"><span class="ico">★</span><span><b>${'★'.repeat(ev.stars)}${'☆'.repeat(3 - ev.stars)}</b> ${P.STARS[ev.stars]}</span></div>` : ''}
       ${ev.place && !pub ? `<div class="detail__row"><span class="ico">⌖</span><span><b>${P.esc(ev.place)}</b></span></div>` : ''}
       ${ev.note && !pub ? `<p class="detail__note">${P.esc(ev.note)}</p>` : ''}
       ${pub ? '<p class="detail__note" style="color:var(--muted)">Créneau occupé, détails privés.</p>' : ''}`;

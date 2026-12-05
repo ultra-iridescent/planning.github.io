@@ -59,6 +59,7 @@ function drawStatus() {
   const st = P.status(data.events);
   const el = $('#status');
   el.classList.toggle('is-busy', st.busy);
+  el.classList.toggle('is-dnd', st.level === 3);
   el.innerHTML = `<i class="status__dot"></i><b>${st.title}</b><span>${P.esc(st.sub)}</span>`;
 }
 
