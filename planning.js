@@ -83,6 +83,7 @@
   P.publicData = data => ({
     settings: data.settings,
     savedAt: data.savedAt,
+    pomodoro: data.pomodoro,
     events: data.events.map(ev => ev.private
       ? { id: ev.id, date: ev.date, endDate: ev.endDate, start: ev.start, end: ev.end, allDay: !!ev.allDay, repeat: ev.repeat || null, private: true, stars: ev.stars }
       : ev)
@@ -94,8 +95,49 @@
   P.STARS = { 1: 'Tu peux me déranger', 2: 'Seulement si c\'est important', 3: 'Ne pas déranger' };
   P.starsHtml = n => n ? `<span class="stars" aria-label="Importance ${n} sur 3" title="${P.STARS[n]}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>` : '';
 
+  /* ── Pomodoro (l'état est publié dans agenda.js, la phase est recalculée en direct) ── */
+  P.POMO = { work: 25, short: 5, long: 15, every: 4, rounds: 4, label: '', stars: 3 };
+  P.POMO_LABEL = { work: 'Focus', short: 'Pause', long: 'Grande pause' };
+  P.pomo = (pm, now = Date.now()) => {
+    if (!pm || !pm.startedAt) return null;
+    const c = { ...P.POMO, ...pm }, t = (pm.pausedAt || now) - pm.startedAt;
+    let acc = 0;
+    for (let i = 1; i <= c.rounds; i++) {
+      const w = c.work * 6e4;
+      if (t < acc + w) return { phase: 'work', round: i, rounds: c.rounds, left: acc + w - t, total: w, label: c.label, stars: c.stars, paused: !!pm.pausedAt };
+      acc += w;
+      if (i === c.rounds) break;
+      const long = i % c.every === 0, b = (long ? c.long : c.short) * 6e4;
+      if (t < acc + b) return { phase: long ? 'long' : 'short', round: i, rounds: c.rounds, left: acc + b - t, total: b, label: c.label, stars: 0, paused: !!pm.pausedAt };
+      acc += b;
+    }
+    return null;   // série terminée
+  };
+  P.mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+  P.renderPomo = (el, pm) => {
+    const st = P.pomo(pm);
+    el.classList.toggle('hidden', !st);
+    if (!st) { el.innerHTML = ''; return null; }
+    el.classList.toggle('is-break', st.phase !== 'work');
+    el.classList.toggle('is-paused', st.paused);
+    const off = (97.4 * st.left / st.total).toFixed(1);
+    el.innerHTML = `<svg class="pomo__ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="pomo__track" cx="18" cy="18" r="15.5"/><circle class="pomo__bar" cx="18" cy="18" r="15.5" style="stroke-dashoffset:${off}"/></svg>
+      <span class="pomo__txt"><b>${st.paused ? 'En pause' : P.POMO_LABEL[st.phase]}</b> <span class="pomo__time">${P.mmss(st.left)}</span></span>
+      <span class="pomo__meta">${st.round}/${st.rounds}${st.label ? ' · ' + P.esc(st.label) : ''}</span>`;
+    return st;
+  };
+
   /* ── Disponibilité maintenant ── */
-  P.status = (events, now = new Date()) => {
+  P.status = (events, now = new Date(), pm = null) => {
+    const po = P.pomo(pm, +now);
+    if (po && !po.paused) {
+      if (po.phase === 'work') {
+        const lvl = po.stars || 0;
+        const extra = lvl && lvl < 3 ? ` · ${'★'.repeat(lvl)} ${P.STARS[lvl].toLowerCase()}` : '';
+        return { busy: true, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : 'Occupé', sub: `pomodoro ${po.round}/${po.rounds}${po.label ? ' · ' + po.label : ''} · encore ${P.mmss(po.left)}${extra}` };
+      }
+      return { busy: false, title: 'En pause', sub: `pomodoro · tu peux m'écrire · reprise dans ${P.mmss(po.left)}` };
+    }
     const today = P.day0(now);
     const occ = P.occurrences(events, P.addDays(today, -2), P.addDays(today, 3));
     const cur = occ.filter(o => !o.ev.allDay && o.start <= now && o.end > now);

@@ -22,6 +22,7 @@
   <div class="adminbar">
     <button class="btn btn--accent" id="new">+ Nouveau</button>
     <button class="btn" id="undo" title="Ctrl + Z" disabled>Annuler</button>
+    <button class="btn" id="pomo-btn">Pomodoro</button>
     <button class="btn" id="settings">Réglages</button>
     <a class="btn" href="index.html" target="_blank" rel="noopener">Page publique</a>
     <button class="btn" id="save" title="Ctrl + S">Enregistrer</button>
@@ -30,6 +31,7 @@
 </header>
 <div class="topbar" style="padding-top:10px;padding-bottom:10px">
   <div class="status" id="status"><i class="status__dot"></i><b>…</b></div>
+  <div class="pomo hidden" id="pomo"></div>
   <div class="spacer"></div>
   <nav class="nav" aria-label="Navigation du calendrier">
     <button class="btn" id="today">Aujourd'hui</button>
@@ -88,6 +90,39 @@
     <span class="spacer"></span>
     <button type="button" class="btn btn--danger" id="del-one">Supprimer ce jour</button>
     <button type="button" class="btn btn--danger" id="del">Supprimer</button>
+  </div>
+</form></dialog>
+
+<!-- Pomodoro -->
+<dialog id="pomo-dlg"><form class="sheet form" id="pomo-form" method="dialog">
+  <button type="button" class="btn btn--icon sheet__close" data-close aria-label="Fermer">✕</button>
+  <h2>Pomodoro</h2>
+  <p class="form__hint">Visible sur la page publique 1 à 2 min après chaque démarrage, pause ou arrêt. Le chrono tourne ensuite tout seul chez les autres.</p>
+  <div class="pomo pomo--big hidden" id="pomo-live"></div>
+  <label class="field">Sur quoi tu bosses<input name="label" maxlength="60" placeholder="Ex. montage client"></label>
+  <div class="row3">
+    <label class="field">Focus (min)<input type="number" name="work" min="1" max="180"></label>
+    <label class="field">Pause (min)<input type="number" name="short" min="1" max="60"></label>
+    <label class="field">Grande pause (min)<input type="number" name="long" min="1" max="120"></label>
+  </div>
+  <div class="row2">
+    <label class="field">Nombre de focus<input type="number" name="rounds" min="1" max="16"></label>
+    <label class="field">Grande pause tous les<input type="number" name="every" min="1" max="16"></label>
+  </div>
+  <div class="field">Pendant le focus
+    <div class="starpick" id="pomo-stars">
+      <button type="button" data-stars="1">★ Dérangeable</button>
+      <button type="button" data-stars="2">★★ Si important</button>
+      <button type="button" data-stars="3">★★★ Ne pas déranger</button>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" name="sound"> Son + notification à chaque changement de phase</label>
+  <div class="form__actions">
+    <button type="button" class="btn btn--accent" id="pomo-start">Démarrer</button>
+    <button type="button" class="btn" id="pomo-pause">Pause</button>
+    <button type="button" class="btn" id="pomo-skip">Passer la phase</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn--danger" id="pomo-stop">Arrêter</button>
   </div>
 </form></dialog>
 
@@ -151,7 +186,10 @@ function draw() {
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
   $('#range').textContent = P.rangeLabel(state.view, state.anchor);
   P.render($('#cal'), { data, view: state.view, anchor: state.anchor, admin: true });
-  const st = P.status(data.events);
+  drawStatus();
+}
+function drawStatus() {
+  const st = P.status(data.events, new Date(), data.pomodoro);
   $('#status').classList.toggle('is-busy', st.busy);
   $('#status').classList.toggle('is-dnd', st.level === 3);
   $('#status').innerHTML = `<i class="status__dot"></i><b>${st.title}</b><span>${P.esc(st.sub)} — ce que voient les autres</span>`;
@@ -359,6 +397,79 @@ $('#new').onclick = () => {
   newEvent(d, Math.min(m, 1380), Math.min(m + 60, 1440));
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.tagName === 'DIALOG') e.target.closest('dialog').close(); });
+
+/* ── Pomodoro : réglages gardés dans le planning, état publié pour que les autres le voient ── */
+const PF = $('#pomo-form').elements;
+let pomoStars = 3;
+const pomoCfg = () => ({ ...P.POMO, ...(data.settings.pomo || {}) });
+function setPomoStars(n) { pomoStars = n; document.querySelectorAll('#pomo-stars [data-stars]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.stars === n)); }
+$('#pomo-stars').addEventListener('click', e => { const b = e.target.closest('[data-stars]'); if (b) setPomoStars(+b.dataset.stars); });
+function readPomoForm() {
+  const n = (k, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+PF[k].value) || P.POMO[k]));
+  return { work: n('work', 1, 180), short: n('short', 1, 60), long: n('long', 1, 120), rounds: n('rounds', 1, 16), every: n('every', 1, 16),
+    label: PF.label.value.trim(), stars: pomoStars, sound: PF.sound.checked };
+}
+function syncPomoButtons() {
+  const st = P.pomo(data.pomodoro), paused = !!(st && data.pomodoro.pausedAt);
+  $('#pomo-start').textContent = st ? 'Redémarrer' : 'Démarrer';
+  $('#pomo-pause').disabled = !st; $('#pomo-skip').disabled = !st || paused; $('#pomo-stop').disabled = !st;
+  $('#pomo-pause').textContent = paused ? 'Reprendre' : 'Pause';
+}
+$('#pomo-btn').onclick = () => {
+  const c = pomoCfg(), cur = P.pomo(data.pomodoro), now = new Date();
+  const nowEv = P.occurrences(data.events, P.addDays(P.day0(now), -1), P.addDays(P.day0(now), 1)).find(o => !o.ev.allDay && o.start <= now && o.end > now);
+  PF.label.value = cur ? (data.pomodoro.label || '') : (nowEv?.ev.title || c.label || '');
+  ['work', 'short', 'long', 'rounds', 'every'].forEach(k => { PF[k].value = c[k]; });
+  PF.sound.checked = c.sound !== false; setPomoStars(c.stars || 3); syncPomoButtons();
+  $('#pomo-dlg').showModal();
+};
+async function pomoCommit(fn, msg) {
+  commit(fn); syncPomoButtons(); tickPomo();
+  if (!LOCAL) { P.toast(msg + ' — ouvre l\'admin avec Ouvrir-admin.bat pour que les autres le voient', 5000); return; }
+  P.toast(msg + ' — envoi en ligne…', 3000);
+  try { await post('/api/publish'); P.toast(msg + ' — visible en ligne dans 1 à 2 min', 4000); }
+  catch (err) { P.toast('Échec de la publication : ' + err, 6000); }
+}
+$('#pomo-start').onclick = () => {
+  const c = readPomoForm();
+  if (c.sound && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  pomoCommit(() => { data.settings.pomo = c; data.pomodoro = { ...c, startedAt: Date.now() }; }, 'Pomodoro lancé');
+};
+$('#pomo-pause').onclick = () => {
+  if (!data.pomodoro) return;
+  if (data.pomodoro.pausedAt) pomoCommit(() => { const pm = data.pomodoro; pm.startedAt += Date.now() - pm.pausedAt; delete pm.pausedAt; }, 'Pomodoro repris');
+  else pomoCommit(() => { data.pomodoro.pausedAt = Date.now(); }, 'Pomodoro en pause');
+};
+$('#pomo-skip').onclick = () => {
+  const st = P.pomo(data.pomodoro); if (!st) return;
+  pomoCommit(() => { data.pomodoro.startedAt -= st.left; }, 'Phase passée');
+};
+$('#pomo-stop').onclick = () => pomoCommit(() => { delete data.pomodoro; }, 'Pomodoro arrêté');
+
+/* chrono en direct + son et notification quand la phase change */
+let lastPhase = null;
+function beep() {
+  try {
+    const a = new AudioContext(), o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination); o.frequency.value = 880;
+    g.gain.setValueAtTime(0.25, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.9);
+    o.start(); o.stop(a.currentTime + 0.9);
+  } catch (e) {}
+}
+function tickPomo() {
+  const st = P.renderPomo($('#pomo'), data.pomodoro); P.renderPomo($('#pomo-live'), data.pomodoro);
+  const key = st ? (st.paused ? 'paused' : st.phase + st.round) : 'off';
+  if (lastPhase && lastPhase !== key && lastPhase !== 'paused' && key !== 'paused' && data.pomodoro && data.pomodoro.sound !== false) {
+    beep();
+    if ('Notification' in window && Notification.permission === 'granted')
+      new Notification(st ? `${P.POMO_LABEL[st.phase]} · ${P.mmss(st.left)}` : 'Pomodoro terminé', { body: st?.label || data.pomodoro.label || '' });
+  }
+  if (lastPhase !== key) syncPomoButtons();
+  lastPhase = key;
+  document.title = st ? `${P.mmss(st.left)} · ${st.paused ? 'En pause' : P.POMO_LABEL[st.phase]} — Admin` : 'Admin — Planning';
+  drawStatus();
+}
+setInterval(tickPomo, 1000);
 
 /* ── Réglages ── */
 const S = $('#settings-form').elements;
