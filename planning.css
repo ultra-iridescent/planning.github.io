@@ -180,6 +180,7 @@ dialog[open]{animation:pop .25s var(--ease)}
 .starpick{display:flex;gap:6px;flex-wrap:wrap}
 .starpick button{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--c60);font-size:13px;font-weight:600;color:var(--muted)}
 .starpick button[aria-pressed="true"]{background:var(--c10);color:var(--on-accent);border-color:transparent}
+.starpick.is-missing button{border-color:var(--off);color:var(--text)}
 .status.is-dnd{border-color:color-mix(in srgb,var(--off) 55%,var(--line))}
 
 /* ── Pomodoro ── */

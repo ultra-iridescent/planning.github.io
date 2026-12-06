@@ -51,6 +51,13 @@
   <button type="button" class="btn btn--icon sheet__close" data-close aria-label="Fermer">✕</button>
   <h2 id="form-title">Événement</h2>
   <label class="field">Titre<input name="title" placeholder="Ex. Revue du montage" maxlength="120"></label>
+  <div class="field">Importance <span class="form__hint">— obligatoire</span>
+    <div class="starpick" id="starpick">
+      <button type="button" data-stars="1">★ Dispo</button>
+      <button type="button" data-stars="2">★★ Si urgent</button>
+      <button type="button" data-stars="3">★★★ Ne pas déranger</button>
+    </div>
+  </div>
   <div class="row3">
     <label class="field">Date<input type="date" name="date" required></label>
     <label class="field timed">Début<input type="time" name="start" step="300"></label>
@@ -74,14 +81,6 @@
   <div class="row2">
     <label class="check"><input type="checkbox" name="weekly"> Chaque semaine</label>
     <label class="field" id="f-until">jusqu'au<input type="date" name="until"></label>
-  </div>
-  <div class="field">Importance <span class="form__hint">— plus il y a d'étoiles, moins il faut me déranger</span>
-    <div class="starpick" id="starpick">
-      <button type="button" data-stars="0">Aucune</button>
-      <button type="button" data-stars="1">★ Dérangeable</button>
-      <button type="button" data-stars="2">★★ Si important</button>
-      <button type="button" data-stars="3">★★★ Ne pas déranger</button>
-    </div>
   </div>
   <label class="check"><input type="checkbox" name="private"> Privé <span class="form__hint">— le public voit seulement « Occupé »</span></label>
   <div class="form__actions">
@@ -111,8 +110,8 @@
   </div>
   <div class="field">Pendant le focus
     <div class="starpick" id="pomo-stars">
-      <button type="button" data-stars="1">★ Dérangeable</button>
-      <button type="button" data-stars="2">★★ Si important</button>
+      <button type="button" data-stars="1">★ Dispo</button>
+      <button type="button" data-stars="2">★★ Si urgent</button>
       <button type="button" data-stars="3">★★★ Ne pas déranger</button>
     </div>
   </div>
@@ -339,7 +338,7 @@ function openEditor(ev, occ, isNew = false) {
   if (isNew) F.title.focus();
 }
 let curStars = 0;
-function setStars(n) { curStars = n; document.querySelectorAll('#starpick [data-stars]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.stars === n)); }
+function setStars(n) { curStars = n; $('#starpick').classList.remove('is-missing'); document.querySelectorAll('#starpick [data-stars]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.stars === n)); }
 $('#starpick').addEventListener('click', e => { const b = e.target.closest('[data-stars]'); if (b) setStars(+b.dataset.stars); });
 ['allDay', 'multi', 'weekly'].forEach(n => F[n].addEventListener('change', syncForm));
 $('#swatches').addEventListener('click', e => { const s = e.target.closest('[data-sw]'); if (s) setColor(s.dataset.sw); });
@@ -359,6 +358,7 @@ $('#form').addEventListener('submit', e => {
     repeat: F.weekly.checked && F.until.value > F.date.value ? { until: F.until.value, skip: ev.repeat?.skip || [] } : null
   };
   if (!next.date) return;
+  if (!curStars) { $('#starpick').classList.add('is-missing'); P.toast('Choisis l\'importance : ★ dispo, ★★ si urgent, ★★★ ne pas déranger', 4000); return; }
   try { localStorage.setItem(COLOR_KEY, color); } catch (err) {}
   commit(() => {
     if (isNew) data.events.push(next);

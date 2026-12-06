@@ -92,7 +92,8 @@
   P.label = ev => ev.title || (ev.private ? 'Occupé' : 'Sans titre');
 
   /* ── Importance : 1 à 3 étoiles (plus il y en a, moins il faut me déranger) ── */
-  P.STARS = { 1: 'Tu peux me déranger', 2: 'Seulement si c\'est important', 3: 'Ne pas déranger' };
+  P.STARS = { 1: 'Dispo', 2: 'Seulement si urgent', 3: 'Ne pas déranger' };
+  P.STARS_HINT = { 1: 'tu peux m\'écrire', 2: 'seulement si urgent', 3: '' };
   P.starsHtml = n => n ? `<span class="stars" aria-label="Importance ${n} sur 3" title="${P.STARS[n]}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>` : '';
 
   /* ── Pomodoro (l'état est publié dans agenda.js, la phase est recalculée en direct) ── */
@@ -133,8 +134,8 @@
     if (po && !po.paused) {
       if (po.phase === 'work') {
         const lvl = po.stars || 0;
-        const extra = lvl && lvl < 3 ? ` · ${'★'.repeat(lvl)} ${P.STARS[lvl].toLowerCase()}` : '';
-        return { busy: true, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : 'Occupé', sub: `pomodoro ${po.round}/${po.rounds}${po.label ? ' · ' + po.label : ''} · encore ${P.mmss(po.left)}${extra}` };
+        const extra = lvl && lvl < 3 ? ` · ${'★'.repeat(lvl)} ${P.STARS_HINT[lvl]}` : '';
+        return { busy: lvl !== 1, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : lvl === 1 ? 'Dispo' : 'Occupé', sub: `pomodoro ${po.round}/${po.rounds}${po.label ? ' · ' + po.label : ''} · encore ${P.mmss(po.left)}${extra}` };
       }
       return { busy: false, title: 'En pause', sub: `pomodoro · tu peux m'écrire · reprise dans ${P.mmss(po.left)}` };
     }
@@ -143,14 +144,14 @@
     const cur = occ.filter(o => !o.ev.allDay && o.start <= now && o.end > now);
     if (cur.length) {
       // fin du bloc occupé : on enchaîne les événements qui se suivent
+      const lvl = Math.max(0, ...cur.map(o => o.ev.stars || 0));
       let end = new Date(Math.max(...cur.map(o => o.end)));
-      for (const o of occ) if (!o.ev.allDay && o.start <= end && o.end > end) end = o.end;
+      if (lvl !== 1) for (const o of occ) if (!o.ev.allDay && o.start <= end && o.end > end && o.ev.stars !== 1) end = o.end;
       const sameDay = P.ymd(end) === P.ymd(now);
       const until = sameDay ? P.fmt(P.fromMin(end.getHours() * 60 + end.getMinutes())) : P.fmtDate(end) + ' ' + P.fmt(P.fromMin(end.getHours() * 60 + end.getMinutes()));
       const what = cur[0].ev.private ? '' : ' · ' + P.label(cur[0].ev);
-      const lvl = Math.max(0, ...cur.map(o => o.ev.stars || 0));
-      const dnd = lvl === 3 ? ' · ★★★' : lvl ? ` · ${'★'.repeat(lvl)} ${P.STARS[lvl].toLowerCase()}` : '';
-      return { busy: true, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : 'Occupé', sub: `jusqu'à ${until}${what}${dnd}` };
+      const dnd = lvl === 3 ? ' · ★★★' : lvl ? ` · ${'★'.repeat(lvl)} ${P.STARS_HINT[lvl]}` : '';
+      return { busy: lvl !== 1, level: lvl, title: lvl === 3 ? 'Ne pas déranger' : lvl === 1 ? 'Dispo' : 'Occupé', sub: `jusqu'à ${until}${what}${dnd}` };
     }
     const next = occ.find(o => !o.ev.allDay && o.start > now && P.ymd(o.start) === P.ymd(now));
     if (next) return { busy: false, title: 'Dispo', sub: `jusqu'à ${P.fmt(P.fromMin(next.start.getHours() * 60 + next.start.getMinutes()))}` };
