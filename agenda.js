@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 08/12/2026 15:28:00 */
+/* Planning public — publié depuis l'admin le 08/12/2026 15:34:27 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796740080276,
+ "savedAt": 1796740467327,
  "events": [
   {
    "id": "j7nc64ch",
@@ -830,6 +830,20 @@ window.AGENDA = {
    "private": false,
    "repeat": null,
    "stars": 1
+  },
+  {
+   "id": "jinef81d",
+   "title": "repos",
+   "date": "2026-12-09",
+   "start": "18:45",
+   "end": "20:15",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#D7E3A4",
+   "private": false,
+   "repeat": null,
+   "stars": 3
   }
  ]
 };
