@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 08/12/2026 09:56:28 */
+/* Planning public — publié depuis l'admin le 08/12/2026 15:28:00 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796720188572,
+ "savedAt": 1796740080276,
  "events": [
   {
    "id": "j7nc64ch",
@@ -131,7 +131,7 @@ window.AGENDA = {
   },
   {
    "id": "rmjdjuzg",
-   "title": "Cours · Ergonomie et accessibilité",
+   "title": "Exams · Ergonomie et accessibilité",
    "date": "2026-12-09",
    "start": "14:00",
    "end": "16:00",
@@ -140,7 +140,8 @@ window.AGENDA = {
    "note": "CM · R103",
    "color": "#5B5670",
    "private": false,
-   "repeat": null
+   "repeat": null,
+   "stars": 3
   },
   {
    "id": "f9xwyez5",
@@ -658,6 +659,174 @@ window.AGENDA = {
    "place": "",
    "note": "",
    "color": "#F06A0A",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "2h4kv9ug",
+   "title": "entrainement",
+   "date": "2026-12-08",
+   "start": "19:05",
+   "end": "19:55",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#615D36",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "qzr6zzoi",
+   "title": "Regarder Conf CF",
+   "date": "2026-12-08",
+   "start": "14:30",
+   "end": "16:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#5F4A8B",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "9v7qvnv9",
+   "title": "Conf CF tarifs",
+   "date": "2026-12-08",
+   "start": "19:15",
+   "end": "20:30",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#C9ECEE",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "xfh078iq",
+   "title": "motion design",
+   "date": "2026-12-08",
+   "start": "17:00",
+   "end": "18:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#272A5F",
+   "private": false,
+   "repeat": null,
+   "stars": 3
+  },
+  {
+   "id": "wvwwvr9m",
+   "title": "lecture",
+   "date": "2026-12-08",
+   "start": "20:45",
+   "end": "21:15",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#5B5670",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "8pwviyyv",
+   "title": "Pomodoro",
+   "date": "2026-12-09",
+   "start": "09:00",
+   "end": "11:45",
+   "allDay": false,
+   "place": "Studio",
+   "note": "- finir montage intro Zykone test \n- faire retour Motion dracolosse \n- Calesthenie",
+   "color": "#FFD166",
+   "private": false,
+   "repeat": null,
+   "stars": 3
+  },
+  {
+   "id": "8lsbe975",
+   "title": "révision ergonomie",
+   "date": "2026-12-09",
+   "start": "11:45",
+   "end": "12:45",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "98idmdq5",
+   "title": "Morning Routine",
+   "date": "2026-12-09",
+   "start": "07:00",
+   "end": "07:45",
+   "allDay": false,
+   "place": "",
+   "note": "- réveil\n- hygiène\n-  étirement",
+   "color": "#ABD1C6",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "b6jtvn6d",
+   "title": "conférence CF",
+   "date": "2026-12-09",
+   "start": "07:45",
+   "end": "09:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#B8A6E6",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "tk6sudx5",
+   "title": "Appareil Photo/rangement",
+   "date": "2026-12-08",
+   "start": "18:30",
+   "end": "19:05",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "ugkfej2d",
+   "title": "session de Derush",
+   "date": "2026-12-09",
+   "start": "17:00",
+   "end": "18:00",
+   "allDay": false,
+   "place": "",
+   "note": "- Kelyan",
+   "color": "#E3DEA4",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "wr3et3rg",
+   "title": "feedback Manel",
+   "date": "2026-12-09",
+   "start": "18:30",
+   "end": "20:15",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#3E4B8E",
    "private": false,
    "repeat": null,
    "stars": 1
