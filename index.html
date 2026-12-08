@@ -1,1 +1,133 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<script>
+/* Filet de sécurité : au lieu d'une page vide, affiche ce qui a échoué (syntaxe volontairement ancienne) */
+(function () {
+  function show(msg) {
+    if (!document.body) return document.addEventListener('DOMContentLoaded', function () { show(msg); });
+    if (document.getElementById('panne')) return;
+    var box = document.createElement('div'), txt = document.createElement('p'), btn = document.createElement('button');
+    box.id = 'panne';
+    box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:999;padding:16px;border-radius:12px;background:#B3121B;color:#fff;font:15px/1.4 sans-serif';
+    txt.textContent = 'Le planning n\u2019a pas pu s\u2019afficher : ' + msg;
+    btn.textContent = 'Réessayer';
+    btn.onclick = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+    box.appendChild(txt); box.appendChild(btn); document.body.appendChild(box);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target, url = t && (t.src || (t.rel === 'stylesheet' && t.href));
+    if (url) { if (url.indexOf('?t=') < 0 && url.indexOf('fonts.g') < 0) show('fichier non chargé (' + url.split('/').pop() + ')'); }
+    else if (e.message) show(e.message + ' (ligne ' + e.lineno + ')');
+  }, true);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning — Idris Selimi</title>
+<meta name="description" content="Quand je suis occupé, quand je suis dispo.">
+<meta name="theme-color" content="#0D0A14">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="planning.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand__name" id="name">Planning</span>
+    <span class="brand__sub" id="sub"></span>
+  </div>
+  <div class="status" id="status"><i class="status__dot"></i><b>…</b></div>
+  <div class="pomo hidden" id="pomo"></div>
+  <div class="spacer"></div>
+  <nav class="nav" aria-label="Navigation du calendrier">
+    <button class="btn" id="today">Aujourd'hui</button>
+    <button class="btn btn--icon" id="prev" aria-label="Précédent">‹</button>
+    <button class="btn btn--icon" id="next" aria-label="Suivant">›</button>
+    <span class="range" id="range"></span>
+    <div class="seg" role="group" aria-label="Vue">
+      <button data-view="day">Jour</button><button data-view="week">Semaine</button><button data-view="month">Mois</button>
+    </div>
+  </nav>
+</header>
+
+<main class="cal" id="cal"></main>
+
+<dialog id="detail"><div class="sheet">
+  <button class="btn btn--icon sheet__close" data-close aria-label="Fermer">✕</button>
+  <div id="detail-body"></div>
+</div></dialog>
+
+<script src="planning.js"></script>
+<script src="agenda.js"></script>
+<script>
+const P = Planning, $ = s => document.querySelector(s);
+let data = window.AGENDA || { settings: {}, events: [] };
+const state = { view: innerWidth < 720 ? 'day' : 'week', anchor: P.day0(new Date()) };
+
+function draw() {
+  P.applyTheme(data.settings);
+  $('#name').textContent = data.settings?.title || 'Planning';
+  $('#sub').textContent = data.settings?.subtitle || '';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
+  $('#range').textContent = P.rangeLabel(state.view, state.anchor);
+  P.render($('#cal'), { data, view: state.view, anchor: state.anchor });
+  drawStatus();
+}
+function drawStatus() {
+  const st = P.status(data.events, new Date(), data.pomodoro);
+  const po = P.renderPomo($('#pomo'), data.pomodoro);
+  document.title = po ? `${P.mmss(po.left)} · ${po.paused ? 'En pause' : P.POMO_LABEL[po.phase]} — Planning` : 'Planning — Idris Selimi';
+  const el = $('#status');
+  el.classList.toggle('is-busy', st.busy);
+  el.classList.toggle('is-dnd', st.level === 3);
+  el.innerHTML = `<i class="status__dot"></i><b>${st.title}</b><span>${P.esc(st.sub)}</span>`;
+}
+
+$('#today').onclick = () => { state.anchor = P.day0(new Date()); draw(); };
+$('#prev').onclick = () => { state.anchor = P.step(state.view, state.anchor, -1); draw(); };
+$('#next').onclick = () => { state.anchor = P.step(state.view, state.anchor, 1); draw(); };
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { state.view = b.dataset.view; draw(); });
+
+$('#cal').addEventListener('click', e => {
+  const evEl = e.target.closest('[data-id]');
+  if (evEl) {
+    const ev = data.events.find(x => x.id === evEl.dataset.id);
+    if (ev) { $('#detail-body').innerHTML = P.detailHtml(ev, evEl.dataset.occ); $('#detail').showModal(); }
+    return;
+  }
+  const g = e.target.closest('[data-goto]');
+  if (g && state.view !== 'day') { state.anchor = P.parse(g.dataset.goto); state.view = 'day'; draw(); }
+});
+$('#cal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.ev')) e.target.click(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.tagName === 'DIALOG') e.target.closest('dialog').close(); });
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.target.matches('input,textarea')) return;
+  if (e.key === 'ArrowLeft') $('#prev').click();
+  if (e.key === 'ArrowRight') $('#next').click();
+  if (e.key.toLowerCase() === 't') $('#today').click();
+});
+
+/* Temps réel : le statut et le pomodoro bougent chaque seconde, la ligne « maintenant » chaque minute,
+   et le planning est rechargé toutes les 30 secondes pour voir les mises à jour */
+setInterval(() => P.tickNow($('#cal')), 30e3);
+setInterval(drawStatus, 1000);
+function reload() {
+  const s = document.createElement('script');
+  s.src = 'agenda.js?t=' + Date.now();
+  s.onload = () => { if (window.AGENDA && window.AGENDA.savedAt !== data.savedAt) { data = window.AGENDA; draw(); } s.remove(); };
+  s.onerror = () => s.remove();
+  document.body.appendChild(s);
+}
+setInterval(reload, 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(draw, 150); });
+
+draw();
+</script>
+</body>
+</html>
