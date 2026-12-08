@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 08/12/2026 15:34:27 */
+/* Planning public — publié depuis l'admin le 08/12/2026 15:44:34 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796740467327,
+ "savedAt": 1796741074245,
  "events": [
   {
    "id": "j7nc64ch",
@@ -840,7 +840,7 @@ window.AGENDA = {
    "allDay": false,
    "place": "",
    "note": "",
-   "color": "#D7E3A4",
+   "color": "#3E4B8E",
    "private": false,
    "repeat": null,
    "stars": 3
