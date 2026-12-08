@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 06/12/2026 19:13:13 */
+/* Planning public — publié depuis l'admin le 08/12/2026 09:56:28 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796580793520,
+ "savedAt": 1796720188572,
  "events": [
   {
    "id": "j7nc64ch",
@@ -630,6 +630,34 @@ window.AGENDA = {
    "place": "",
    "note": "- lever\n- étirement\n-  hygiène",
    "color": "#C4D6B0",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "v803w68e",
+   "title": "CONF CF finir ryhtmes",
+   "date": "2026-12-07",
+   "start": "07:45",
+   "end": "08:30",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#1E50D8",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "aaerfl47",
+   "title": "sport",
+   "date": "2026-12-07",
+   "start": "08:00",
+   "end": "10:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#F06A0A",
    "private": false,
    "repeat": null,
    "stars": 1
