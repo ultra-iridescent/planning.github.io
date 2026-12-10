@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 08/12/2026 15:58:16 */
+/* Planning public — publié depuis l'admin le 10/12/2026 07:09:53 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796741896504,
+ "savedAt": 1796882993830,
  "events": [
   {
    "id": "j7nc64ch",
@@ -844,6 +844,118 @@ window.AGENDA = {
    "private": false,
    "repeat": null,
    "stars": 3
+  },
+  {
+   "id": "3q09hxbx",
+   "title": "Reveil",
+   "date": "2026-12-10",
+   "start": "06:45",
+   "end": "07:15",
+   "allDay": false,
+   "place": "Maison",
+   "note": "- lever \n- hygiène\n- étirement",
+   "color": "#ABD1C6",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "l3f6apzg",
+   "title": "Pomodoro",
+   "date": "2026-12-10",
+   "start": "07:45",
+   "end": "10:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 3
+  },
+  {
+   "id": "b6p3bvle",
+   "title": "conf CF",
+   "date": "2026-12-10",
+   "start": "07:30",
+   "end": "08:45",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#FFD166",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "0o51ba9b",
+   "title": "After effect Motion design (Cypher Violet)",
+   "date": "2026-12-10",
+   "start": "10:40",
+   "end": "14:00",
+   "allDay": false,
+   "place": "",
+   "note": "- retour VC \n- faire des asset et des saves a exporter pour la maison",
+   "color": "#393665",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "dwoenr4e",
+   "title": "conf CF",
+   "date": "2026-12-10",
+   "start": "12:00",
+   "end": "13:15",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#E3DEA4",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "54y15d1r",
+   "title": "palnning Stream",
+   "date": "2026-12-10",
+   "start": "13:30",
+   "end": "14:30",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#5F4A8B",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "d0zvc1yi",
+   "title": "faire le planning du lendemain",
+   "date": "2026-12-10",
+   "start": "17:15",
+   "end": "18:15",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#1A9AA8",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "kmd6pv7t",
+   "title": "entrainement",
+   "date": "2026-12-10",
+   "start": "18:30",
+   "end": "19:30",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 2
   }
  ]
 };
