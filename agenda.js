@@ -1,4 +1,4 @@
-/* Planning public — publié depuis l'admin le 10/12/2026 07:09:53 */
+/* Planning public — publié depuis l'admin le 18/12/2026 15:18:34 */
 window.AGENDA = {
  "settings": {
   "title": "Planning d'Idris",
@@ -10,7 +10,7 @@ window.AGENDA = {
    "c10": "#B8A6E6"
   }
  },
- "savedAt": 1796882993830,
+ "savedAt": 1797603514015,
  "events": [
   {
    "id": "j7nc64ch",
@@ -891,8 +891,8 @@ window.AGENDA = {
    "id": "0o51ba9b",
    "title": "After effect Motion design (Cypher Violet)",
    "date": "2026-12-10",
-   "start": "10:40",
-   "end": "14:00",
+   "start": "11:55",
+   "end": "15:15",
    "allDay": false,
    "place": "",
    "note": "- retour VC \n- faire des asset et des saves a exporter pour la maison",
@@ -953,6 +953,104 @@ window.AGENDA = {
    "place": "",
    "note": "",
    "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "6zs6hutp",
+   "title": "Sortie Adam",
+   "date": "2026-12-22",
+   "start": "11:00",
+   "end": "17:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#FFD166",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "9j9sq65g",
+   "title": "course",
+   "date": "2026-12-18",
+   "start": "16:00",
+   "end": "17:30",
+   "allDay": false,
+   "place": "",
+   "note": "- viande \n- nouille \n- avoine \n- lait",
+   "color": "#E3DEA4",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "9m4qyujn",
+   "title": "retours",
+   "date": "2026-12-18",
+   "start": "17:15",
+   "end": "18:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#3E4B8E",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "5h7jixj1",
+   "title": "entrainement",
+   "date": "2026-12-18",
+   "start": "18:00",
+   "end": "19:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#EB775E",
+   "private": false,
+   "repeat": null,
+   "stars": 2
+  },
+  {
+   "id": "3zmplc4g",
+   "title": "conf cf",
+   "date": "2026-12-18",
+   "start": "17:45",
+   "end": "20:45",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "cntm6sbo",
+   "title": "apprendre (voiture + valo)",
+   "date": "2026-12-18",
+   "start": "19:30",
+   "end": "22:30",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#A8C686",
+   "private": false,
+   "repeat": null,
+   "stars": 1
+  },
+  {
+   "id": "ymdvahaq",
+   "title": "feedback Manel",
+   "date": "2026-12-18",
+   "start": "20:00",
+   "end": "21:00",
+   "allDay": false,
+   "place": "",
+   "note": "",
+   "color": "#B8A6E6",
    "private": false,
    "repeat": null,
    "stars": 2
